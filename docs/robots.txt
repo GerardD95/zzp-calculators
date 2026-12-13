@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gerardd95.github.io/zzp-calculators/sitemap.xml
