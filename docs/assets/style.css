@@ -121,3 +121,4 @@ noscript .card{border-color:var(--stamp)}
 @media(prefers-reduced-motion:no-preference){.tile{transition:box-shadow .12s}}
 @media print{header.site nav,.next,footer.site{display:none}body{background:#fff}.card,.receipt{box-shadow:none}}
 .tool>*{min-width:0}
+.fields{grid-template-columns:minmax(0,1fr)}.field,.check{min-width:0}.tool.two{grid-template-columns:minmax(0,1fr)}@media(min-width:48rem){.tool.two{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
