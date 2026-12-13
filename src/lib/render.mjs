@@ -25,10 +25,20 @@ function runNet(v) {
   if (bad(v.omzet, v.kosten)) return invalid;
   const r = netIncome({ omzet: v.omzet, kosten: v.kosten, urencriterium: v.urencriterium, starter: v.starter });
   const perMaand = r.nettoPerMaand;
+  v = { ...v, aov: v.aov > 0 ? v.aov : 0, pensioen: v.pensioen > 0 ? v.pensioen : 0 };
+  const per = { maand: [perMaand, 'per maand'], jaar: [r.netto, 'per jaar'], week: [r.netto / 52, 'per week'] }[v.periode] ?? [perMaand, 'per maand'];
+  const meer = netIncome({ omzet: v.omzet + 10000, kosten: v.kosten, urencriterium: v.urencriterium, starter: v.starter }).netto - r.netto;
   const answer = r.winst <= 0
     ? `<p class="answer">Je maakt geen winst, dus je betaalt geen inkomstenbelasting.</p><p class="sub">Omzet min kosten is ${eur(r.winst)}.</p>`
-    : `<p class="answer">Je houdt ongeveer <span class="big">${eur(perMaand)}</span> per maand over.</p>
-<p class="sub">Dat is ${eur(r.netto)} per jaar. Zet ongeveer ${eur(r.opzijZettenPerMaand)} per maand opzij voor inkomstenbelasting en Zvw (${pct(r.effectiefPercentage)} van je winst).</p>`;
+    : `<p class="answer">Je houdt ongeveer <span class="big">${eur(per[0])}</span> ${per[1]} over.</p>
+<p class="sub">Zet ${eur(r.opzijZettenPerMaand)} per maand opzij voor belasting en Zvw, dat is ${eur(r.opzijZettenPerMaand * 3)} per kwartaal (${pct(r.effectiefPercentage)} van je winst).</p>
+<p class="note"><strong>Nog niet meegerekend:</strong> AOV en pensioen. Vul ze in bij de invoer en zet er ook iets voor opzij.</p>`;
+  const extra = (v.aov || v.pensioen) ? lines([
+    row('Netto per jaar', eur(r.netto)),
+    ...(v.aov ? [row('AOV-premie', `− ${eur(v.aov * 12)}`, 'minus')] : []),
+    ...(v.pensioen ? [row('Pensioen of lijfrente', `− ${eur(v.pensioen)}`, 'minus')] : []),
+    row('Over na AOV en pensioen, per maand', eur((r.netto - v.aov * 12 - v.pensioen) / 12), 'total good'),
+  ]) + '<p class="caveat">Een eventueel belastingvoordeel op pensioen of lijfrente is niet meegerekend.</p>' : '';
   const rows = [
     group('Van omzet naar winst'),
     lines([
@@ -45,18 +55,24 @@ function runNet(v) {
     ]),
     group('Belasting en premies'),
     lines([
-      row('Inkomstenbelasting + premies volksverz. (voor kortingen)', eur(r.belastingVoorKorting)),
+      row('Belasting en premies volksverzekeringen, vóór kortingen', eur(r.belastingVoorKorting)),
       row('Algemene heffingskorting', `− ${eur(r.algemeneHeffingskorting)}`, 'minus'),
       row('Arbeidskorting', `− ${eur(r.arbeidskorting)}`, 'minus'),
       row('Inkomstenbelasting en premies', eur(r.inkomstenbelasting)),
-      row(`Zvw-bijdrage (${pct(RATES.zvw.rate, 2)})`, eur(r.zvw)),
+      row(`<abbr title="Inkomensafhankelijke bijdrage voor de zorgverzekering">Zvw</abbr>-bijdrage (${pct(RATES.zvw.rate, 2)})`, eur(r.zvw)),
       row('Totaal belasting en Zvw', eur(r.totaalBelasting), 'total'),
     ]),
     group('Wat je overhoudt'),
     lines([
       row('Netto per jaar', eur(r.netto), 'good'),
       row('Netto per maand', eur(perMaand), 'total good'),
+      row('Netto per week', eur(r.netto / 52)),
+      row('Netto per gewerkt uur (1.225 uur)', eur(r.netto / RATES.urencriterium, 2)),
     ]),
+    group('Wat als je meer omzet hebt'),
+    `<p class="sub">Met ${eur(10000)} meer omzet houd je ongeveer ${eur(meer)} meer over (marginaal ${pct(meer / 10000)}). De hogere schijf maakt extra omzet minder waard.</p>`,
+    extra && group('Na AOV en pensioen'),
+    extra,
   ].join('');
   const explain = how([
     `Winst = omzet − zakelijke kosten.`,
@@ -171,8 +187,11 @@ export const CALCS = {
   net: {
     run: runNet,
     fields: [
-      amount('omzet', 'Omzet per jaar', 60000, { prefix: '€', hint: 'Wat je factureert, zonder btw.' }),
+      amount('omzet', 'Omzet per jaar', 60000, { prefix: '€', hint: 'Factuurbedrag zonder 21% btw.', hintHtml: (base) => `Factuurbedrag zonder 21% btw. Bedragen inclusief btw? <a href="${base}btw-calculator/">Reken ze om</a>.` }),
       amount('kosten', 'Zakelijke kosten per jaar', 5000, { prefix: '€', hint: 'Laptop, software, verzekeringen, reiskosten, kantoor. Zonder btw.' }),
+      amount('aov', 'AOV-premie per maand (optioneel)', 0, { prefix: '€', hint: 'Arbeidsongeschiktheidsverzekering. Laat leeg als je er geen hebt.' }),
+      amount('pensioen', 'Pensioen of lijfrente per jaar (optioneel)', 0, { prefix: '€', hint: 'Wat je zelf opzij zet voor later.' }),
+      { kind: 'radio', name: 'periode', label: 'Toon mijn netto per', options: [['maand', 'Maand'], ['week', 'Week'], ['jaar', 'Jaar']], value: 'maand' },
       check('urencriterium', 'Ik werk minimaal 1.225 uur per jaar aan mijn bedrijf', true, 'Nodig voor zelfstandigenaftrek.'),
       check('starter', 'Ik heb recht op startersaftrek', false, 'Alleen in de eerste jaren van je bedrijf, maximaal 3 keer.'),
     ],
@@ -232,10 +251,10 @@ export function defaults(name) {
   return v;
 }
 
-export function renderFields(name, idPrefix = name) {
+export function renderFields(name, idPrefix = name, base = '') {
   return CALCS[name].fields.map((f) => {
     const id = `${idPrefix}-${f.name}`;
-    const hint = f.hint ? `<span class="hint" id="${id}-h">${esc(f.hint)}</span>` : '';
+    const hint = f.hint ? `<span class="hint" id="${id}-h">${f.hintHtml ? f.hintHtml(base) : esc(f.hint)}</span>` : '';
     const describedby = f.hint ? ` aria-describedby="${id}-h"` : '';
     if (f.kind === 'check') {
       return `<div class="check"><input type="checkbox" id="${id}" name="${f.name}"${f.checked ? ' checked' : ''}${describedby}><label for="${id}">${esc(f.label)}${f.hint ? `<span class="hint">${esc(f.hint)}</span>` : ''}</label></div>`;
@@ -266,5 +285,5 @@ export function readValues(name, raw) {
 }
 
 export function renderResult(name, raw) {
-  return CALCS[name].run(readValues(name, raw ?? defaults(name)));
+  return `<p class="badge">Regels 2026 · bijgewerkt ${VERIFIED_ON_NL}</p>${CALCS[name].run(readValues(name, raw ?? defaults(name)))}`;
 }

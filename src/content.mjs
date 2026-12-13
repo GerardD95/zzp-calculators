@@ -9,7 +9,7 @@ const ex = netIncome({ omzet: 60000, kosten: 5000 });
 export const CALC_PAGES = [
   {
     slug: '', calc: 'net', nav: 'Netto inkomen',
-    title: 'Zzp netto inkomen berekenen 2026: wat houd je over?',
+    title: 'Netto inkomen zzp 2026 berekenen: wat houd je over? | ZZP Rekenhulp',
     h1: 'Wat houd je netto over als zzp\'er?',
     desc: 'Vul je omzet en kosten in en zie direct je netto inkomen per maand, inclusief inkomstenbelasting, Zvw, zelfstandigenaftrek en MKB-winstvrijstelling. Regels 2026.',
     lead: 'Vul je omzet en kosten in. Je ziet meteen wat je per maand overhoudt en hoeveel je opzij moet zetten voor de Belastingdienst.',
@@ -45,7 +45,7 @@ export const CALC_PAGES = [
     ],
   },
   {
-    slug: 'zelfstandigenaftrek-mkb', calc: 'aftrek', nav: 'Aftrek',
+    slug: 'zelfstandigenaftrek-mkb', calc: 'aftrek', nav: 'Aftrek & MKB',
     title: 'Zelfstandigenaftrek en MKB-winstvrijstelling 2026 berekenen',
     h1: 'Zelfstandigenaftrek en MKB-winstvrijstelling: wat scheelt het?',
     desc: `Zelfstandigenaftrek 2026 is ${eur(R.zelfstandigenaftrek)}, MKB-winstvrijstelling ${pct(R.mkbWinstvrijstelling)}. Check je urencriterium (${R.urencriterium.toLocaleString('nl-NL')} uur) en zie wat het je scheelt.`,

@@ -50,6 +50,7 @@ ${body}
 <footer class="site"><div class="wrap">
 <p><strong>ZZP Rekenhulp</strong>: gratis rekenhulpen voor zelfstandigen in Nederland. Geen account, geen advertenties, geen tracking. Wat je invult blijft in je browser.</p>
 <ul>${NAV.map((n) => `<li><a href="${up}${n.href}">${esc(n.label)}</a></li>`).join('')}<li><a href="${up}bronnen/">Bronnen en methode</a></li><li><a href="${REPO}">Broncode</a></li></ul>
+<p>Onafhankelijk gemaakt door een kleine maker, geen boekhouder en geen onderdeel van de Belastingdienst. Fout gezien? <a href="${REPO}/issues/new?title=Fout%20gemeld&amp;body=Pagina%3A%20">Meld het</a>.</p>
 <p>Alle regels van ${YEAR}, gecontroleerd op ${VERIFIED_ON_NL} bij de Belastingdienst. Dit is een indicatie en geen belastingadvies; geen officiële dienst van de Belastingdienst. Twijfel je? Vraag je boekhouder of kijk op <a href="https://www.belastingdienst.nl/">belastingdienst.nl</a>.</p>
 </div></footer>
 </body>
@@ -66,16 +67,20 @@ const faqLd = (faq) => ({
   '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: 'nl',
   mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
 });
-const faqHtml = (faq) => `<section class="faq" aria-labelledby="faq-h"><h2 id="faq-h">Veelgestelde vragen</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`;
+const faqHtml = (faq) => `<section class="faq" aria-labelledby="faq-h"><h2 id="faq-h">Veelgestelde vragen</h2>${faq.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`;
 
 function toolBlock(calc, up) {
   const id = `out-${calc}`;
+  const label = STICKY[calc];
   return `<div class="tool two">
-<form class="card" data-calc="${calc}" data-out="${id}" autocomplete="off" aria-label="Invoer"><div class="fields">${renderFields(calc)}</div></form>
-<section class="receipt" id="${id}" aria-live="polite" aria-label="Resultaat">${renderResult(calc)}</section>
+<form class="card" data-calc="${calc}" data-out="${id}" data-label="${label}" autocomplete="off" aria-label="Invoer"><div class="fields">${renderFields(calc, calc, up)}</div></form>
+<div class="result-col"><section class="receipt" id="${id}" aria-live="polite" aria-label="Resultaat">${renderResult(calc)}</section>
+<p class="actions"><button type="button" class="linkbtn" data-copy>Kopieer link met deze invoer</button> <button type="button" class="linkbtn" data-print>Print of bewaar als PDF</button></p></div>
+<a class="sticky-result" href="#${id}" hidden><span data-sticky-label>${label}</span> <strong data-sticky-value></strong> <span aria-hidden="true">↓</span></a>
 </div>`;
 }
 
+const STICKY = { net: 'Netto', btw: 'Btw', 'btw-aangifte': 'Btw-aangifte', kor: 'KOR', aftrek: 'Voordeel', tarief: 'Uurtarief' };
 const pages = [];
 const add = (path, html) => pages.push([path, html]);
 
@@ -91,13 +96,13 @@ for (const p of CALC_PAGES) {
 <p class="eyebrow">Regels ${YEAR} · gecontroleerd op ${VERIFIED_ON_NL}</p>
 <h1>${esc(p.h1)}</h1>
 <p class="lead">${esc(p.lead)}</p>
-${home ? '<ul class="trust"><li>Gratis, zonder account</li><li>Rekent in je browser</li><li>Bronnen van de Belastingdienst</li></ul>' : ''}
+${home ? '<ul class="trust"><li>Gratis, zonder account</li><li>Rekent in je browser</li><li>Cijfers volgens de Belastingdienst</li></ul>' : ''}
 ${toolBlock(p.calc, up)}
 ${second}
 <p class="source">Cijfers: Belastingdienst, regels ${YEAR}, gecontroleerd op ${VERIFIED_ON_NL}. <a href="${up}bronnen/">Alle bronnen en de rekenmethode</a>.</p>
 <noscript><div class="card">Zet JavaScript aan om de invoer aan te passen. Het voorbeeld hierboven toont een standaardberekening.</div></noscript>
-<div class="next"><a class="btn" href="${up}gids/${guide.slug}/">Lees de uitleg: ${esc(guide.calcName)}</a></div>
-${home ? `<h2>Meer rekenhulpen</h2><div class="grid">${CALC_PAGES.filter((x) => x.slug).map((x) => `<a class="tile" href="${x.slug}/"><strong>${esc(x.nav === 'Aftrek' ? 'Zelfstandigenaftrek en MKB' : x.nav === 'KOR' ? 'KOR-check' : x.nav === 'Btw' ? 'Btw berekenen' : 'Uurtarief')}</strong><span>${esc(x.lead)}</span></a>`).join('')}</div>` : ''}
+<p class="more">Wil je weten hoe dit werkt? <a href="${up}gids/${guide.slug}/">Lees de uitleg: ${esc(guide.calcName)}</a></p>
+${home ? `<h2>Meer rekenhulpen</h2><div class="grid">${CALC_PAGES.filter((x) => x.slug).map((x) => `<a class="tile" href="${x.slug}/"><strong>${esc(x.nav === 'Aftrek & MKB' ? 'Zelfstandigenaftrek en MKB' : x.nav === 'KOR' ? 'KOR-check' : x.nav === 'Btw' ? 'Btw berekenen' : 'Uurtarief')}</strong><span>${esc(x.lead)}</span></a>`).join('')}</div>` : ''}
 ${faqHtml(p.faq)}
 <script type="module" src="${up}assets/app.js"></script>`;
   const ld = [
@@ -119,7 +124,7 @@ for (const g of GUIDES) {
 <p class="next"><a class="btn" href="../../${g.calcSlug ? g.calcSlug + '/' : ''}">${esc(g.calcName)}: de rekenhulp</a></p>
 <div class="prose">${g.body()}</div>
 ${faqHtml(g.faq)}
-<div class="next"><a class="btn" href="../../${g.calcSlug ? g.calcSlug + '/' : ''}">Direct uitrekenen: ${esc(calc.nav === 'Aftrek' ? 'aftrek' : calc.nav.toLowerCase())}</a><a class="btn alt" href="../../bronnen/">Alle bronnen</a></div>`;
+<div class="next"><a class="btn" href="../../${g.calcSlug ? g.calcSlug + '/' : ''}">Direct uitrekenen: ${esc(calc.nav === 'Aftrek & MKB' ? 'aftrek en MKB' : calc.nav.toLowerCase())}</a><a class="btn alt" href="../../bronnen/">Alle bronnen</a></div>`;
   const ld = [
     { '@context': 'https://schema.org', '@type': 'Article', headline: g.h1, description: g.desc, inLanguage: 'nl', dateModified: VERIFIED_ON, datePublished: VERIFIED_ON, mainEntityOfPage: BASE + path, author: { '@type': 'Person', name: 'GerardD95', url: 'https://github.com/GerardD95' }, publisher: { '@type': 'Organization', name: 'ZZP Rekenhulp', url: BASE } },
     faqLd(g.faq),
