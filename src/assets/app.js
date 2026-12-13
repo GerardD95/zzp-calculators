@@ -60,6 +60,8 @@ for (const form of document.querySelectorAll('form[data-calc]')) {
     }
   });
   if (first && params.size) prefill(form);
+  const opts = form.querySelector('details.opts');
+  if (opts && [...opts.querySelectorAll('input')].some((i) => parseAmount(i.value) > 0)) opts.open = true;
   update();
   new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; show(); }).observe(out);
   mobile.addEventListener('change', show);

@@ -70,7 +70,7 @@ function runNet(v) {
       row('Netto per gewerkt uur (1.225 uur)', eur(r.netto / RATES.urencriterium, 2)),
     ]),
     group('Wat als je meer omzet hebt'),
-    `<p class="sub">Met ${eur(10000)} meer omzet houd je ongeveer ${eur(meer)} meer over (marginaal ${pct(meer / 10000)}). De hogere schijf maakt extra omzet minder waard.</p>`,
+    `<p class="sub">Met ${eur(10000)} meer omzet houd je ongeveer ${eur(meer)} meer over (marginaal ${pct(meer / 10000)}, inclusief Zvw). De hogere schijf maakt extra omzet minder waard.</p>`,
     extra && group('Na AOV en pensioen'),
     extra,
   ].join('');
@@ -189,8 +189,8 @@ export const CALCS = {
     fields: [
       amount('omzet', 'Omzet per jaar', 60000, { prefix: '€', hint: 'Factuurbedrag zonder 21% btw.', hintHtml: (base) => `Factuurbedrag zonder 21% btw. Bedragen inclusief btw? <a href="${base}btw-calculator/">Reken ze om</a>.` }),
       amount('kosten', 'Zakelijke kosten per jaar', 5000, { prefix: '€', hint: 'Laptop, software, verzekeringen, reiskosten, kantoor. Zonder btw.' }),
-      amount('aov', 'AOV-premie per maand (optioneel)', 0, { prefix: '€', hint: 'Arbeidsongeschiktheidsverzekering. Laat leeg als je er geen hebt.' }),
-      amount('pensioen', 'Pensioen of lijfrente per jaar (optioneel)', 0, { prefix: '€', hint: 'Wat je zelf opzij zet voor later.' }),
+      amount('aov', 'AOV-premie per maand (optioneel)', 0, { opt: true, prefix: '€', hint: 'Arbeidsongeschiktheidsverzekering. Laat leeg als je er geen hebt.' }),
+      amount('pensioen', 'Pensioen of lijfrente per jaar (optioneel)', 0, { opt: true, prefix: '€', hint: 'Wat je zelf opzij zet voor later.' }),
       { kind: 'radio', name: 'periode', label: 'Toon mijn netto per', options: [['maand', 'Maand'], ['week', 'Week'], ['jaar', 'Jaar']], value: 'maand' },
       check('urencriterium', 'Ik werk minimaal 1.225 uur per jaar aan mijn bedrijf', true, 'Nodig voor zelfstandigenaftrek.'),
       check('starter', 'Ik heb recht op startersaftrek', false, 'Alleen in de eerste jaren van je bedrijf, maximaal 3 keer.'),
@@ -252,7 +252,7 @@ export function defaults(name) {
 }
 
 export function renderFields(name, idPrefix = name, base = '') {
-  return CALCS[name].fields.map((f) => {
+  const html = (f) => {
     const id = `${idPrefix}-${f.name}`;
     const hint = f.hint ? `<span class="hint" id="${id}-h">${f.hintHtml ? f.hintHtml(base) : esc(f.hint)}</span>` : '';
     const describedby = f.hint ? ` aria-describedby="${id}-h"` : '';
@@ -269,7 +269,11 @@ export function renderFields(name, idPrefix = name, base = '') {
     const suf = f.suffix ? `<span class="after" aria-hidden="true">${f.suffix}</span>` : '';
     const shown = f.value.toLocaleString('nl-NL');
     return `<div class="field"><label for="${id}">${esc(f.label)}</label><div class="input">${pre}<input id="${id}" name="${f.name}" type="text" inputmode="decimal" autocomplete="off" value="${shown}"${describedby}>${suf}</div>${hint}</div>`;
-  }).join('');
+  };
+  const fields = CALCS[name].fields;
+  const main = fields.filter((f) => !f.opt).map(html).join('');
+  const opt = fields.filter((f) => f.opt).map(html).join('');
+  return main + (opt ? `<details class="opts"><summary>Meer opties: AOV en pensioen</summary><div class="fields">${opt}</div></details>` : '');
 }
 
 /** Waarden uit een form-achtig object (strings/booleans) naar getallen. */
