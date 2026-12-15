@@ -12,6 +12,9 @@ const OUT = join(ROOT, 'docs');
 const BASE = (process.env.SITE_URL || 'https://gerardd95.github.io/zzp-calculators/').replace(/\/?$/, '/');
 const INDEXNOW_KEY = 'c3b1f6a47e9d4a2f8e5b0d7c1a96f3e8';
 const REPO = 'https://github.com/GerardD95/zzp-calculators';
+// Betaalde Jaarplanner: alleen zichtbaar als config/payment.json enabled=true en een https-checkout-URL heeft.
+const PAY = JSON.parse(readFileSync(join(ROOT, 'config/payment.json'), 'utf8'));
+const PLAN_ON = Boolean(PAY.enabled && /^https:\/\//.test(PAY.checkoutUrl || ''));
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const json = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
@@ -80,6 +83,22 @@ function toolBlock(calc, up) {
 </div>`;
 }
 
+// Per rekenhulp de vraag waar de Jaarplanner het antwoord op is.
+const PLAN_HOOK = {
+  net: 'Dit was één schatting. Wil je het hele jaar bijhouden?',
+  btw: 'Elk kwartaal weten wat je aan btw afdraagt?',
+  kor: 'Twijfel je over de KOR? Met de KOR-schakelaar zie je wat het per kwartaal scheelt.',
+  aftrek: 'Wil je per maand weten wat je opzij zet?',
+  tarief: 'Je uurtarief uitrekenen met je echte uren, vakantie en kosten?',
+};
+const planCta = (calc) => (PLAN_ON ? `<aside class="plan-cta" aria-labelledby="plan-h-${calc}">
+<p class="kicker">${esc(PLAN_HOOK[calc] || PLAN_HOOK.net)}</p>
+<h2 id="plan-h-${calc}">ZZP Jaarplanner 2027 <span class="price">${esc(PAY.price)}</span></h2>
+<p>Eén spreadsheet voor je hele jaar: je minimale uurtarief, omzet en uren per maand, kosten met btw eruit, je btw per kwartaal met de uiterste datum en hoeveel je elke maand opzij zet voor inkomstenbelasting en Zvw. Tarieven 2027, en 2026 voor je aangifte, elk tarief met een link naar de Belastingdienst.</p>
+<p><a class="btn" href="${esc(PAY.checkoutUrl)}" rel="noopener">Bekijk de Jaarplanner (${esc(PAY.price)})</a></p>
+<p class="hint">Excel, werkt ook in Google Sheets en LibreOffice. Eenmalig, geen abonnement. Verkocht door de maker van ZZP Rekenhulp, via Gumroad; het eindbedrag inclusief eventuele btw zie je voordat je betaalt. Een schatting voor je planning, geen belastingadvies. De rekenhulpen op deze site blijven gratis.</p>
+</aside>` : '');
+
 const STICKY = { net: 'Netto', btw: 'Btw', 'btw-aangifte': 'Btw-aangifte', kor: 'KOR', aftrek: 'Voordeel', tarief: 'Uurtarief' };
 const pages = [];
 const add = (path, html) => pages.push([path, html]);
@@ -99,6 +118,7 @@ for (const p of CALC_PAGES) {
 ${home ? '<ul class="trust"><li>Gratis, zonder account</li><li>Rekent in je browser</li><li>Cijfers volgens de Belastingdienst</li></ul>' : ''}
 ${toolBlock(p.calc, up)}
 ${second}
+${planCta(p.calc)}
 <p class="source">Cijfers: Belastingdienst, regels ${YEAR}, gecontroleerd op ${VERIFIED_ON_NL}. <a href="${up}bronnen/">Alle bronnen en de rekenmethode</a>.</p>
 <noscript><div class="card">Zet JavaScript aan om de invoer aan te passen. Het voorbeeld hierboven toont een standaardberekening.</div></noscript>
 <p class="more">Wil je weten hoe dit werkt? <a href="${up}gids/${guide.slug}/">Lees de uitleg: ${esc(guide.calcName)}</a></p>
@@ -123,6 +143,7 @@ for (const g of GUIDES) {
 <h1>${esc(g.h1)}</h1>
 <p class="next"><a class="btn" href="../../${g.calcSlug ? g.calcSlug + '/' : ''}">${esc(g.calcName)}: de rekenhulp</a></p>
 <div class="prose">${g.body()}</div>
+${planCta(calc.calc)}
 ${faqHtml(g.faq)}
 <div class="next"><a class="btn" href="../../${g.calcSlug ? g.calcSlug + '/' : ''}">Direct uitrekenen: ${esc(calc.nav === 'Aftrek & MKB' ? 'aftrek en MKB' : calc.nav.toLowerCase())}</a><a class="btn alt" href="../../bronnen/">Alle bronnen</a></div>`;
   const ld = [

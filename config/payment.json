@@ -1,0 +1,8 @@
+{
+  "_note": "Betaalde spreadsheet (ZZP Jaarplanner). Het blok verschijnt alleen als enabled=true en checkoutUrl met https:// begint. De rekenhulpen blijven gratis.",
+  "enabled": true,
+  "provider": "gumroad",
+  "checkoutUrl": "https://draadjer.gumroad.com/l/zzp-jaarplanner-2027",
+  "price": "€ 19",
+  "product": "ZZP Jaarplanner 2027"
+}
